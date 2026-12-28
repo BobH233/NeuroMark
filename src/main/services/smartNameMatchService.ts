@@ -16,6 +16,7 @@ import { logLlmRequest, logLlmResult } from './llmRequestLogger';
 import { LlmUsageService, normalizeLlmUsage } from './llmUsageService';
 import {
   compactErrorMessage,
+  createChatCompletionWithTemperatureFallback,
   extractReasoningText,
   extractStreamingDeltaText,
   isStreamingFallbackCandidate,
@@ -489,7 +490,7 @@ export class SmartNameMatchService {
     rawText: string;
     mode: 'stream';
   }> {
-    const stream = await input.client.chat.completions.create({
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,{
       ...input.requestPayload,
       stream: true,
       stream_options: {
@@ -573,7 +574,7 @@ export class SmartNameMatchService {
     rawText: string;
     mode: 'non-stream';
   }> {
-    const response = await input.client.chat.completions.create(input.requestPayload);
+    const response = await createChatCompletionWithTemperatureFallback(input.client,input.requestPayload);
     const rawText = readAssistantText(response);
     const reasoningText = extractReasoningText(response.choices[0]?.message);
     const usage = normalizeLlmUsage(response.usage);

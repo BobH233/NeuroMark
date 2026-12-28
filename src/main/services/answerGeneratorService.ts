@@ -23,6 +23,7 @@ import { answerDraftsTable, promptPresetsTable, tasksTable } from '@main/databas
 import { LlmUsageService, normalizeLlmUsage } from './llmUsageService';
 import { logLlmRequest, logLlmResult } from './llmRequestLogger';
 import {
+  createChatCompletionWithTemperatureFallback,
   readAssistantText,
   extractReasoningText,
   extractStreamingDeltaText,
@@ -1167,7 +1168,7 @@ export class AnswerGeneratorService {
     rawText: string;
     mode: 'stream';
   }> {
-    const stream = await input.client.chat.completions.create({
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,{
       ...input.requestPayload,
       stream: true,
       stream_options: {
@@ -1277,7 +1278,7 @@ export class AnswerGeneratorService {
     rawText: string;
     mode: 'non-stream';
   }> {
-    const completion = await input.client.chat.completions.create(input.requestPayload, {
+    const completion = await createChatCompletionWithTemperatureFallback(input.client,input.requestPayload, {
       signal: input.signal,
     });
     const rawText = readAssistantText(completion);

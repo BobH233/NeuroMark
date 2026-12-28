@@ -14,6 +14,7 @@ import { LlmUsageService, normalizeLlmUsage } from './llmUsageService';
 import { logLlmProgress, logLlmRequest, logLlmResult } from './llmRequestLogger';
 import {
   compactErrorMessage,
+  createChatCompletionWithTemperatureFallback,
   extractReasoningText,
   extractStreamingDeltaText,
   formatStreamPreview,
@@ -143,7 +144,6 @@ export class SettingsService {
       model: payload.model,
       messages: [{ role: 'user' as const, content: '请回复“ok”。' }],
       max_tokens: 8,
-      temperature: 0,
       reasoning_effort: payload.reasoningEffort,
     };
 
@@ -253,7 +253,7 @@ export class SettingsService {
     reasoningText: string;
     mode: 'stream';
   }> {
-    const stream = await input.client.chat.completions.create({
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,{
       ...input.requestPayload,
       stream: true,
       stream_options: {
@@ -315,7 +315,7 @@ export class SettingsService {
     reasoningText: string;
     mode: 'non-stream';
   }> {
-    const response = await input.client.chat.completions.create(input.requestPayload);
+    const response = await createChatCompletionWithTemperatureFallback(input.client,input.requestPayload);
     const rawText = readAssistantText(response);
     const reasoningText = extractReasoningText(response.choices[0]?.message);
     const usage = normalizeLlmUsage(response.usage);
