@@ -34,6 +34,7 @@ import { LlmUsageService, normalizeLlmUsage } from './llmUsageService';
 import { logLlmRequest, logLlmResult } from './llmRequestLogger';
 import {
   compactErrorMessage,
+  createChatCompletionWithTemperatureFallback,
   extractReasoningText,
   extractStreamingDeltaText,
   isStreamingFallbackCandidate,
@@ -1356,7 +1357,7 @@ export class ScorePostProcessService {
     rawText: string;
     mode: 'stream';
   }> {
-    const stream = await input.client.chat.completions.create({
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,{
       ...input.requestPayload,
       stream: true,
       stream_options: {
@@ -1441,7 +1442,7 @@ export class ScorePostProcessService {
     rawText: string;
     mode: 'non-stream';
   }> {
-    const response = await input.client.chat.completions.create(
+    const response = await createChatCompletionWithTemperatureFallback(input.client,
       input.requestPayload,
     );
     const rawText = readAssistantText(response);

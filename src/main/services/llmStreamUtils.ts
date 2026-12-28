@@ -1,4 +1,84 @@
+import type { Stream } from 'openai/streaming';
+import type {
+  ChatCompletion,
+  ChatCompletionChunk,
+  ChatCompletionCreateParamsNonStreaming,
+  ChatCompletionCreateParamsStreaming,
+} from 'openai/resources/chat/completions';
+
 export const STREAM_PREVIEW_LIMIT = 200;
+
+type ChatCompletionCreateClient = {
+  chat: {
+    completions: {
+      create: (body: any, options?: any) => Promise<any>;
+    };
+  };
+};
+
+export function isTemperatureConstraintError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const status = (error as { status?: unknown }).status;
+  if (typeof status === 'number' && status !== 400) {
+    return false;
+  }
+
+  const message =
+    error instanceof Error
+      ? error.message
+      : String((error as { message?: unknown }).message ?? '');
+  const normalized = message.toLowerCase();
+  if (!normalized.includes('temperature')) {
+    return false;
+  }
+
+  return (
+    normalized.includes('only 1 is allowed') ||
+    normalized.includes('invalid temperature') ||
+    normalized.includes('does not support') ||
+    normalized.includes('only the default')
+  );
+}
+
+export function createChatCompletionWithTemperatureFallback(
+  client: ChatCompletionCreateClient,
+  payload: ChatCompletionCreateParamsStreaming,
+  options?: Record<string, any>,
+): Promise<Stream<ChatCompletionChunk>>;
+export function createChatCompletionWithTemperatureFallback(
+  client: ChatCompletionCreateClient,
+  payload: ChatCompletionCreateParamsNonStreaming,
+  options?: Record<string, any>,
+): Promise<ChatCompletion>;
+export function createChatCompletionWithTemperatureFallback(
+  client: ChatCompletionCreateClient,
+  payload: Record<string, any>,
+  options?: Record<string, any>,
+): Promise<any>;
+export async function createChatCompletionWithTemperatureFallback(
+  client: ChatCompletionCreateClient,
+  payload: Record<string, any>,
+  options?: Record<string, any>,
+): Promise<any> {
+  try {
+    return await client.chat.completions.create(payload, options);
+  } catch (error) {
+    if (
+      payload.temperature === undefined ||
+      options?.signal?.aborted ||
+      !isTemperatureConstraintError(error)
+    ) {
+      throw error;
+    }
+
+    const fallbackPayload = { ...payload };
+    delete fallbackPayload.temperature;
+    return await client.chat.completions.create(fallbackPayload, options);
+  }
+}
 
 export function shortenText(value: string, maxLength = 2400): string {
   if (value.length <= maxLength) {

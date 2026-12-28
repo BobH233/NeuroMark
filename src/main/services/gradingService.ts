@@ -21,6 +21,7 @@ import { logLlmProgress, logLlmRequest, logLlmResult } from './llmRequestLogger'
 import { LlmUsageService, normalizeLlmUsage } from './llmUsageService';
 import {
   compactErrorMessage,
+  createChatCompletionWithTemperatureFallback,
   createStreamingInactivityTimeoutError,
   extractReasoningText,
   extractStreamingDeltaText,
@@ -1259,7 +1260,7 @@ export class GradingService {
     finishReason: string | null;
   }> {
     const { controller, dispose } = createLinkedAbortController(input.signal);
-    const stream = await input.client.chat.completions.create(
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,
       {
         ...input.requestPayload,
         stream: true,
@@ -1393,7 +1394,7 @@ export class GradingService {
     finishReason: string | null;
   }> {
     try {
-      const response = await input.client.chat.completions.create(input.requestPayload, {
+      const response = await createChatCompletionWithTemperatureFallback(input.client,input.requestPayload, {
         signal: input.signal,
       });
       ensureAbort(input.signal);
@@ -1539,7 +1540,7 @@ export class GradingService {
     reasoningText: string;
     mode: 'stream';
   }> {
-    const stream = await input.client.chat.completions.create(
+    const stream = await createChatCompletionWithTemperatureFallback(input.client,
       {
         ...input.requestPayload,
         stream: true,
@@ -1640,7 +1641,7 @@ export class GradingService {
     reasoningText: string;
     mode: 'non-stream';
   }> {
-    const response = await input.client.chat.completions.create(input.requestPayload, {
+    const response = await createChatCompletionWithTemperatureFallback(input.client,input.requestPayload, {
       signal: input.signal,
     });
     ensureAbort(input.signal);
